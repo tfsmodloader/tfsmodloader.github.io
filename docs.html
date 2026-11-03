@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TFSModLoader Documentation</title>
+  </head>
+  <body>
+    <h1>TFSModLoader Documentation</h1>
+    <p>Welcome to the documentation for <i>TFSModLoader</i>, an engine for loading Luau mod scripts into 64-bit Android IL2CPP games.</p>
+    <h2>Table of Contents</h2>
+    
+    <nav aria-label="Table of contents">
+    <h3>Introduction</h3>
+    <ul>
+      <li><a href="#principle">Principle of Operation</a></li>
+      <li><a href="#modscripts">Structure of a Mod Script</a></li>
+      <li><a href="#interacting">Interacting with the Game</a></li>
+      <li><a href="#filesystem">Interacting with the Filesystem</a></li>
+    </ul>
+    <h3>Technical</h3>
+    <ul>
+      <li><a href="#api-reference">TFSModLoader API Reference</a>
+        <ul>
+          <li><a href="#api-reference-loader">Global loader/scheduler functions</a></li>
+          <li><a href="#api-reference-translator">Global translator functions</a></li>
+          <li><a href="#api-reference-libraries">Libraries</a></li>
+          <li><a href="#api-reference-privileged">Privileged functions</a></li>
+          <li><a href="#api-reference-types">IL2CPP types</a></li>
+        </ul>
+      </li>
+    </ul>
+    <h3>Practical</h3>
+    <ul>
+      <li><a href="#howtowrite">How do I make a mod???</a></li>
+      <li><a href="#signing">Signing a Mod</a></li>
+    </ul>
+    </nav>
+    <hr>
+
+    <h2 id="principle">Principle of Operation</h2>
+    <p>
+      TFSModLoader consists of three parts: the loader, the scheduler and the translator.<br><br>
+
+      The <b>loader</b> reads Luau files from the device and loads them into the game.<br>
+      The <b>scheduler</b> manages the execution of Luau files, providing callbacks and multithreading.<br>
+      The <b>translator</b> provides Luau with the ability of interacting with C# classes and methods via IL2CPP.<br><br>
+
+      <b>Why Luau?</b> Firstly, embedding an entire C# compiler into the mod engine would have consumed lots of megabytes of resources, have a lot of overhead,
+      and provide very little use as IL2CPP games are converted into C++ during compilation anyway. Lua is a small, highly embeddable language that is fast and efficient,
+      and Luau takes it a step further by adding support for typing and quality-of-life features, making mods more reliable.<br><br>
+
+      Mods can interact with each other using <code>_G</code>. Avoid conflicting with other mods.
+    </p>
+    <h2 id="modscripts">Structure of a Mod Script</h2>
+    <p>
+      All mods are stored as <code>.lua</code> files in the root of a user-chosen folder. All files not ending in <code>.lua</code> are ignored, allowing mod
+      authors to package other media with their mods.<br><br>
+
+      TFSModLoader supports metadata for mods. In order to add metadata to a mod script, a mod author can place special comments <b>on the very first lines, with
+        no leading newlines before them</b>:</p>
+
+    <pre><code>--@Name: My Mod
+--@Author: Author McAuthorface
+--@Description: This mod does very cool things
+        </code></pre>
+    <p>
+        Name, Author, Description are the supported metadata fields. They are optional, you can omit one or more (or all) metadata lines.<br>
+        <b>Note for signed mods:</b> you will see a <code>--@Signature: ...</code> metadata line on the first line of your mod, before your metadata.
+        This is correct, and you need not worry about it. Moving that line or altering it will prevent your script from loading.<br><br>
+        After the initial metadata, any Luau code can be used, including the <a href="#api-reference">loader's API</a> and
+        <a href="https://luau.org/library/">Luau standard functions</a>.<br>
+        <b>Note:</b> Luau standard functions are <b>different</b> from Roblox standard functions!<br><br>
+        <b>Callbacks</b> are a major part of a script. These are simply functions with special names that are called by the
+        mod engine itself periodically to ask the script what GUI to render, etc. The most important callbacks your mod can
+        define are <code>OnGuiRender</code> and <code>OnRenderModChannel</code>. These are called every frame, and inside of them
+        you can use ImGui functions to draw a custom UI for the user to interact with.<br>
+        Here is an example of how a simple <code>OnGuiRender</code> can be defined to render a window with some text:</p>
+        <pre><code>function OnGuiRender()
+  ImGui.Begin("Window Title")
+  ImGui.Text("Hello world!")
+  ImGui.End()
+end</code></pre>
+    <p>
+        As you can see, it is defined just like a regular global Luau function inside your script.<br>
+        The difference between the two UI callbacks is that <code>OnGuiRender</code> is for rendering your own standalone window,
+        while <code>OnRenderModChannel</code> is for rendering elements in a window shared between all mods. You <b>should not</b>
+        use window-drawing functions in <code>OnRenderModChannel</code>. A good use of <code>OnRenderModChannel</code> is to
+        render a button that will enable or disable your own standalone window in <code>OnGuiRender</code>.
+    </p>
+
+    <h2 id="interacting">Interacting with the Game</h2>
+    <p>
+        First, you need to determine what your mod will accomplish. Ask yourself: <i>What in-game code do I need to accomplish
+          my task?</i> Then, find an entry point. You will likely need to load at least one class from the game. For example,
+          if you want to change the amount of in-game coins, you'll likely have to find and load the class responsible for
+          managing currency, and call some methods for changing or increasing the amount of coins. Or if you want to spawn new
+          objects, you'll likely want to load the <code>GameObject</code> class and call its <code>CreatePrimitive</code> method.<br><br>
+          Some games use only static classes, meaning you do not have to hunt for instances. Other games expose class instances
+          in a centralized static class, for instance a <code>Useful</code> class. It is possible for there to be no static classes
+          too, in which case you might need to use Unity APIs to find specific GameObjects or instances.
+    </p>
+
+    <h2 id="filesystem">Interacting with the Filesystem</h2>
+    <p>
+      You are not locked into just a single script: it is possible to read and write files from within Lua. The <code>fs</code>
+      library provides a full C-style file interface within the user-selected folder (one that contains the mods), and the
+      ability to prompt the user for an image (or file) from their gallery. See the <a href="#api-reference-libraries">Libraries</a>
+      documentation for more information.
+    </p>
+
+    <h2 id="api-reference">TFSModLoader API Reference</h2>
+    <h3 id="api-reference-loader">Global loader/scheduler functions</h3>
+
+    <dl>
+      <dt><code>print(...)</code></dt>
+      <dd>Prints one or more arguments passed to the Luau console.</dd>
+      <dt><code>spawn(callback: function, argument: any?)</code></dt>
+      <dd>Spawns a function to run in parallel on another thread, with the ability to pass an optional parameter to the function.</dd>
+      <dt><code>version(): string</code></dt>
+      <dd>Returns a string identifying the current version of the mod loader. As of writing, this returns
+        <code>Version 0.2 Public Beta</code>, but this may change.</dd>
+      <dt><code>wait(seconds: number)</code></dt>
+      <dd>Waits at least <code>seconds</code> seconds before resuming the program. <b>Cannot be used in callbacks.</b></dd>
+      <dt><code>warn(...)</code></dt>
+      <dd>Prints one or more arguments passed to the Luau console, but in yellow.</dd>
+    </dl>
+
+    <h3 id="api-reference-translator">Global translator functions</h3>
+    <dl>
+      <dt><code>array(elementClass: ILClass, initializer: {any} | number): ILArray</code></dt>
+      <dd>Creates a C# array of specified type. <code>initializer</code> can either be set to a number, which will
+      define the array's size but leave elements initialized to defaults, OR a Lua table, which will be converted into the C# array
+      provided all elements of the Lua table can be converted to elementClass.</dd>
+
+      <dt><code>CloseGeneric(method: ILMethod, ...types: ILClass): ILMethod</code></dt>
+      <dd>Converts a generic C# method into a closed (typed) one, where ...types are System.Type objects
+        obtainable from <code>GetManagedType()</code>. This is identical to the C# <code>method&lt;types&gt;</code>.
+        Note that you must still call the closed function yourself, passing its class as the first argument.
+      </dd>
+
+      <dt><code>GetManagedType(type: ILClass): ILClass</code></dt>
+      <dd>Returns a <code>System.Type</code> object representing the given class.
+      </dd>
+
+      <dt><code>LoadClass(assembly: string?, namespace: string, class: string): ILClass</code></dt>
+      <dd>Loads a class as specified by the namespace and class, and if found, returns an ILClass object.<br>
+      If the class is not found, LoadClass <b>will error</b>. If assembly is nil, all assemblies will be tried.<br>
+      <b>Note:</b> it is recommended to use <code>Using()</code> instead where possible.</dd>
+
+      <dt><code>new(class: ILClass, callConstructor: boolean?, ...): ILClass</code></dt>
+      <dd>Creates a new object as if using the C# <code>new</code> keyword. The second argument determines
+      if the built-in <code>.ctor</code> method should be called. It is optional, and if you do not understand
+      it, pass nil.</dd>
+
+      <dt><code>out(type: ILClass): ByRefArgument</code></dt>
+      <dd>Marks an argument as an output parameter. The supplied class specifies the type of the output value.<br>
+      Unlike C#, where output parameters are assigned through a variable passed by reference, Lua receives output parameters as additional return values from the function.
+      </dd>
+
+      <dt><code>ref(type: ILClass, initialValue: any): ByRefArgument</code></dt>
+      <dd>Marks an argument as an output parameter with an initial value. The supplied class specifies the type of the output value.<br>
+      Unlike C#, where output parameters are assigned through a variable passed by reference, Lua receives output parameters as additional return values from the function.
+      </dd>
+
+      <dt><code>Using(class: string)</code></dt>
+      <dd>Loads a class based on the C# path given in <code>class</code>, for example <code>UnityEngine.Vector3</code>.<br>
+        It does not return anything, instead it creates a new global variable in your script with the class's name.<br>
+        This means that you can use <code>Using "UnityEngine.Vector3"</code> at the top of your code, and the variable
+        <code>Vector3</code> will be available to use without a declaration.<br>
+        <b>Note:</b> an existing value may be overwritten if it shares the same name. See <code>LoadClass</code> if you want to use your own variable.<br>
+        <b>Note 2:</b> <code>using(class: string)</code> is a lowercase alias of <code>Using</code> and behaves identically.
+      </dd>
+    </dl>
+
+    <h3 id="api-reference-libraries">Libraries</h3>
+    <h4>ImGui</h4>
+    <span>These are mostly 1:1 mappings of the relevant C# functions, unless there is a noted difference.</span>
+    <dl>
+      <dt><code>ImGui.Begin(title: string, flags: number?): bool</code></dt>
+      <dd><code>flags</code> defaults to <code>ImGuiWindowFlags_AlwaysAutoResize</code>.</dd>
+      <dt><code>ImGui.End()</code></dt>
+      <dt><code>ImGui.Text(text: string)</code></dt>
+      <dt><code>ImGui.TextWrapped(text: string)</code></dt>
+      <dt><code>ImGui.Button(label: string, width: number?, height: number?): bool</code></dt>
+      <dt><code>ImGui.Separator()</code></dt>
+      <dt><code>ImGui.SliderFloat(label: string, value: number, min: number, max: number): number</code></dt>
+      <dd>Returns the resulting value rather than a changed flag.</dd>
+      <dt><code>ImGui.DragFloat(label: string, value: number, speed: number?, min: number?, max: number?, width: number?): (number, bool)</code></dt>
+      <dd>Returns the resulting value and a changed flag. Defaults: speed <code>0.1</code>, min/max <code>0</code>, width <code>180</code>.</dd>
+      <dt><code>ImGui.SameLine()</code></dt>
+      <dt><code>ImGui.PushStyleVar(variable: number, value: number)</code></dt>
+      <dt><code>ImGui.PushStyleVar(variable: number, x: number, y: number)</code></dt>
+      <dt><code>ImGui.PopStyleVar(count: number?)</code></dt>
+      <dt><code>ImGui.GetContentRegionAvail(): (width: number, height: number)</code></dt>
+      <dt><code>ImGui.SetNextWindowSize(width: number, height: number, condition: number?)</code></dt>
+      <dd>Omitted dimensions and condition are read as <code>0</code>.</dd>
+      <dt><code>ImGui.IsItemActive(): bool</code></dt>
+      <dt><code>ImGui.CollapsingHeader(label: string): bool</code></dt>
+      <dt><code>ImGui.TreeNode(label: string): bool</code></dt>
+      <dt><code>ImGui.TreePop()</code></dt>
+      <dt><code>ImGui.Checkbox(label: string, value: any): (bool, bool)</code></dt>
+      <dd>Takes the current value (converted using Luau truthiness) and returns the resulting value followed by a changed flag.</dd>
+      <dt><code>ImGui.Progressbar(fraction: number, width: number?, height: number?, overlay: string?)</code></dt>
+      <dd>Spelled <code>Progressbar</code> in this API; width and height default to <code>0</code>.</dd>
+    </dl>
+
+    <h4>Image</h4>
+    <dl>
+      <dt><code>Image.DecodePNG(pngData: ILArray): (ILArray, number, number)</code></dt>
+      <dd>Takes a raw PNG file from memory and decodes into Pixels (RGBA8), Width, Height. Internally, libspng is used.</dd>
+    </dl>
+
+    <h4>fs</h4>
+    <p><b>Important:</b> this library operates only on the user-specified folder and cannot access
+    the filesystem of the device (except for <code>pick_file</code>, <code>pick_image</code> and their takers.). </p>
+    <dl>
+      <dt><code>fs.clearerr(file: SAFFile)</code></dt>
+      <dd>Clears the error and end-of-file indicators for the file.</dd>
+
+      <dt><code>fs.constants(): {SEEK_SET: number, SEEK_CUR: number, SEEK_END: number}</code></dt>
+      <dd>Returns the seek-origin constants used by <code>fs.fseek</code>.</dd>
+
+      <dt><code>fs.fclose(file: SAFFile): boolean</code></dt>
+      <dd>Closes an open file and returns <code>true</code> on success.</dd>
+
+      <dt><code>fs.feof(file: SAFFile): boolean</code></dt>
+      <dd>Returns whether the file's end-of-file indicator is set.</dd>
+
+      <dt><code>fs.ferror(file: SAFFile): boolean</code></dt>
+      <dd>Returns whether the file's error indicator is set.</dd>
+
+      <dt><code>fs.fflush(file: SAFFile): number</code></dt>
+      <dd>Flushes buffered output and returns the underlying C <code>fflush</code> status.</dd>
+
+      <dt><code>fs.fread(file: SAFFile, size: number, count: number, asString: boolean?): (string | ILArray, number)</code></dt>
+      <dd>Reads up to <code>size * count</code> bytes. By default the data is returned as a managed byte array;
+        set <code>asString</code> to <code>true</code> to receive a string instead. The second return value is
+        the number of complete items read.</dd>
+
+      <dt><code>fs.fseek(file: SAFFile, offset: number, whence: number): number</code></dt>
+      <dd>Moves the file position relative to <code>SEEK_SET</code>, <code>SEEK_CUR</code>, or <code>SEEK_END</code>.
+        Returns the underlying C <code>fseek</code> status.</dd>
+
+      <dt><code>fs.ftell(file: SAFFile): number</code></dt>
+      <dd>Returns the current file position.</dd>
+
+      <dt><code>fs.fwrite(file: SAFFile, data: string | ILArray, size: number?, count: number?): number</code></dt>
+      <dd>Writes a string or managed byte array and returns the number of items written. <code>size</code> defaults
+        to <code>1</code>; when <code>count</code> is omitted it is calculated from the data length and size.</dd>
+
+      <dt><code>fs.listdir(path: string?): {{name: string, is_directory: boolean, document_id: string}}</code></dt>
+      <dd>Returns the entries in a directory. Each entry includes its name, whether it is a directory, and its
+        document ID. <code>path</code> defaults to <code>"/"</code>.</dd>
+
+      <dt><code>fs.open(path: string, mode: string?): SAFFile</code></dt>
+      <dd>Opens a file and returns a handle for use with the other file functions. <code>mode</code> defaults to
+        <code>"rb"</code>.</dd>
+
+      <dt><code>fs.pick_file(mimeType: string?)</code></dt>
+      <dd>Opens the device file picker, optionally filtered by MIME type. Defaults to <code>"image/*"</code>.
+        Retrieve the selected file with <code>fs.take_picked_file()</code>.</dd>
+
+      <dt><code>fs.pick_image()</code></dt>
+      <dd>Alias for <code>fs.pick_file("image/*")</code>.</dd>
+
+      <dt><code>fs.rewind(file: SAFFile)</code></dt>
+      <dd>Moves the file position to the beginning.</dd>
+
+      <dt><code>fs.take_picked_file(): ILArray?</code></dt>
+      <dd>Returns the selected file as a managed byte array, or <code>nil</code> if no file is available.
+        The selected data is consumed by this call.</dd>
+
+      <dt><code>fs.take_picked_image(): ILArray?</code></dt>
+      <dd>Alias for <code>fs.take_picked_file()</code>.</dd>
+    </dl>
+
+    <h3 id="api-reference-privileged">Privileged functions</h3>
+    <p><b>These functions will only run in signed scripts.</b> See <a href="#signing">Signing</a> for more info.</p>
+    <dl>
+      <dt><code>HookFunction(method: ILMethod, callback: function): number</code></dt>
+      <dd>Hooks all overloads of the specified function in machine code to execute the Lua callback instead. Returns the amount
+      of overloads hooked.<br>
+      The callback may call the original function with <code>CallOriginalFunction</code>.<br>
+      <b>UNSAFE:</b> This function may crash the application and/or interfere with other mods. Not all IL2CPP types are supported.</dd>
+      
+      <dt><code>CallOriginalFunction(...): any</code></dt>
+      <dd>Only valid inside of a hook callback. Calls the originally hooked function with specified parameters and returns a value.<br>
+      <b>UNSAFE:</b> This function may crash the application and/or interfere with other mods. Not all IL2CPP types are supported.</dd>
+    </dl>
+
+    <h3 id="api-reference-types">IL2CPP types</h3>
+    <p>TFSModLoader provides these types inside of Lua to interact with IL2CPP.</p>
+    <h4>ILClass</h4>
+    <p>Is a table containing key-value pairs of function names of this class and the corresponding <code>ILMethod</code>.<br>
+    For example, <code>Class:Method()</code> will retrieve the ILMethod in the Class called <code>Method</code> and call it.<br>
+    Class fields can also be accessed this way, however they cannot be iterated through (internally, they are implemented
+    with the <code>__index</code> metafunction). To access properties, use their corresponding getter/setter method.<br>
+    ILClass can represent either a specific class (with no instance tied to it) or a specific object of said class
+    (with an instance tied to it). Not all methods take instanceless ILClasses.</p>
+    <h4>ILMethod</h4>
+    <p>Is a userdata containing the method and all of its overloads. Can be executed as a function, where the class <b>must</b> be
+    the first argument, <b>even if the function is static</b>. Calling it with the colon <code>:</code> does this automatically.
+    The loader will automatically pick the appropriate overload based on your arguments.</p>
+    <h4>ILArray</h4>
+    <p>Is a userdata representing an array of a certain type. Can be get, set, or measured (with <code>#</code>).</p>
+
+    <h2 id="howtowrite">How do I make a mod???</h2>
+    <p><b>TFSModLoader only provides a convenient way to load mods</b>, it does not facilitate creating them. To make a mod,
+    you need to have existing experience with creating Unity games, modding them, or otherwise reverse engineering software.
+    <b>Just knowing programming is not enough.</b></p>
+    <h3>Analyzing the game mechanics</h3>
+    <p>There is no way to view the game mechanics in TFSModLoader. You need to use external tools to analyze the game code,
+      for example, Ghidra or Il2CppDumper. You can then use the acquired knowledge to interact with this code through your
+      Luau mod. You can also choose to write your own Explorer mod using just Unity functions, allowing you to explore the
+      game's scene structures at runtime.</p>
+    <h3>Being aware of limitations</h3>
+    <p>Luau and C# are fundamentally different languages, so beware that interoperability between the two may be noticably
+      limited in some cases (however, this is usually not the case). Additionally, not all Android games export every
+      Unity function due to code stripping, meaning that functions in the UnityEngine namespace can be missing even if
+      relevant documentation claims otherwise. A great open-source tool called Il2CppDumper (not affiliated with TFSModLoader)
+      can create a <code>dump.cs</code> file containing all functions and classes exposed by a libil2cpp.so file.<br><br>
+      <b>Examples of what works:</b>
+      <ul>
+        <li>Loading classes from namespaces.</li>
+        <li>Interacting with classes' fields and methods.</li>
+        <li>Converting from classes into types.</li>
+        <li>Interacting with instances and arrays.</li>
+        <li>Obtaining closed methods from generic ones.</li>
+        <li>Using primitive types, objects, by-reference arguments <code>out, ref</code> in methods.</li>
+        <li>Hooking arbitrary IL2CPP methods (with appropriate permissions).</li>
+      </ul>
+      Note that TFSModLoader does not define or provide access to any enums. You can define enums yourself by substituting
+      them for the appropriate number, and the engine will automatically convert the number into an enum (and vice versa).
+    </p>
+    <h3>Mod design conventions</h3>
+    <p>You can choose to write your mod in any way you want, but these are some conventions are followed by official mods
+      (and are required for signing unofficial mods):</p>
+    <ul>
+      <li>Only use one .lua file per mod, no matter how complex it is. You can always use preprocessors.</li>
+      <li>All included mandatory additional assets in the mod must go into a separate <code>/resources</code> folder and
+      must not exceed 16 MB in size.</li>
+      <li>The only UI element allowed in a <code>OnRenderModChannel</code> callback is a button.</li>
+      <li>The main code file must have the Name, Author and Description metadata set.</li>
+      <li>The main code file must have all <code>Using</code> statements at the top of the script, below metadata but
+        above the first function.</li>
+    </ul>
+    <h3>Be curious</h3>
+    <p>
+      TFSModLoader ships with several mods that you can view the source of and experiment
+      with. Some of the mods even include comments explaining what each line or function does.
+      Reading concrete examples will help you understand the language better, and you can even
+      reuse them in your own mods.
+    </p>
+    <h2 id="signing">Signing a Mod</h2>
+    <p>To use privileged functions in your mod, as well as have your mod name highlighted in green for users in the Mod
+      Manager, your mod needs to be signed. Signing certifies your mod as approved by the loader developers, giving
+      users more trust. Signing also prevents people from tampering with your mod or editing it. It is not necessary
+      to sign your mod if you do not need to use privileged functions.</p>
+    <b>Typical signing flow:</b>
+    <ol>
+      <li>Make sure that your mod complies with the official <b>Mod design conventions</b>.</li>
+      <li>Contact the Signing Authority email address specified on the project's Web site. <b>Attach your mod script
+        and all files you intend to distribute with it!
+      </b></li>
+      <li>Wait some time for a response.</li>
+      <li>If your mod is approved, you should see a response in several days containing your mod's signature and instructions
+        on how to embed it. <b>There is no guarantee that your mod will be approved and/or signed</b>, even if you did
+        everything correctly. In case of a denial of signing, you <i>may</i> get a response back advising what to do to
+        correct the problem. Obviously non-compliant mods or emails (such as spam, malicious mods, etc) <b>will not be
+        responded to.</b>
+      </li>
+    </ol>
+    <b>Examples of mods that are NOT allowed:</b>
+    <ul>
+      <li>Fully AI-generated mods, that is, mods with no human content.</li>
+      <li>Mods that attempt to interfere with third-party mods or the loader.</li>
+      <li>Malicious mods or mods that attempt to bypass the loader's sandbox.</li>
+      <li>Mods that attempt to bypass purchases for real-world money.</li>
+      <li>Mods that give advantage in multiplayer games.</li>
+    </ul>
+  </body>
+</html>

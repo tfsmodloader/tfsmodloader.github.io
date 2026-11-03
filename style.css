@@ -1,0 +1,225 @@
+@import url('https://fonts.googleapis.com/css2?family=Sarabun:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800&display=swap');
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+img, picture, video, canvas, svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+input, button, textarea, select {
+  font: inherit;
+}
+
+p, h1, h2, h3, h4, h5, h6 {
+  overflow-wrap: break-word;
+}
+
+ul, ol {
+    list-style-position: inside;
+}
+
+body {
+    display: flex;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+
+    font-family: "Sarabun", sans-serif;
+    font-weight: 500;
+    font-style: normal;
+
+    line-height: 1.5;
+    font-size: 1.05rem;
+}
+
+#page-container {
+    width: 100%;
+    padding: 0;
+    max-width: 50em;
+    background-color: #ffffff;
+}
+
+#topbar {
+    display: flex;
+    align-items: center;
+    background: linear-gradient(to bottom, #000, #555);
+}
+
+#topbar a {
+    color: #fff;
+    text-decoration: none;
+    background: none;
+    padding: 1em 1em;
+    border-right: solid #555;
+}
+
+#topbar a:hover {
+    background: linear-gradient(to bottom, #fff, #ccc);
+    color: #000;
+}
+
+#topbar img {
+    height: 3em;
+    width: auto;
+    padding: 0 1em;
+    border-right: solid #555;
+}
+
+.topbar-links {
+    display: flex;
+}
+
+.topbar-menu {
+    display: none;
+    margin-left: auto;
+    position: relative;
+}
+
+.topbar-menu summary {
+    color: white;
+    padding: 1em;
+    cursor: pointer;
+    list-style: none;
+}
+
+.topbar-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.topbar-menu nav {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    min-width: 12em;
+    background: #333;
+    box-shadow: 0 2px 5px #000;
+}
+
+.topbar-menu nav a {
+    border-right: none !important;
+    border-bottom: 1px solid #555;
+    white-space: nowrap;
+}
+
+@media (max-width: 38em) {
+    .topbar-links {
+        display: none;
+    }
+
+    #topbar img {
+        border: none;
+    }
+
+    .topbar-menu {
+        display: block;
+    }
+}
+
+#content-container {
+    padding: 1em;
+}
+
+.big-button {
+    display: inline-block;
+    margin-top: 0.5em;
+    background: linear-gradient(to bottom, #000, #555);
+    border: 3px solid #555;
+    padding: 0.2em 0.5em;
+    text-decoration: none;
+    color: #fff;
+    vertical-align: top;
+}
+
+.material-symbols-outlined {
+    vertical-align: top;
+}
+
+.big-button:hover {
+    background: linear-gradient(to bottom, #ccc, #fff);
+    border: 3px solid #aaa;
+    color: #000;
+}
+
+.showcase-container {
+    display: grid;
+    grid-template-columns: repeat(2, calc(50% - 0.5em));
+    gap: 1em;
+}
+
+.showcase-image-container {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    height: 0;
+    padding-bottom: 56.25%; /* 9 / 16 */
+    overflow: hidden;
+}
+
+.showcase-image-container img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+    border-radius: 0.5em;
+}
+
+.showcase-image-container span {
+    position: absolute;
+    bottom: 1em;
+    left: 1em;
+    z-index: 1;
+    color: white;
+    background-color: rgba(0,0,0,0.7);
+    box-shadow: 0 0 5px rgba(0,0,0,0.7);
+    padding: 0.1em 0.3em;
+}
+
+.website-logo:hover {
+    cursor: pointer;
+}
+
+hr {
+    color: rgba(0,0,0,0.5);
+    margin: 1em 0;
+}
+
+b {
+    font-weight: 800;
+    font-size: 1.1em;
+}
+
+.faq-entry summary {
+    cursor: pointer;
+    font-size: 1.2em;
+    font-weight: 600;
+}
+
+@media (min-width: 50em) {
+    body {
+        background-image: url('background.jpg');
+        background-size:     cover;
+        background-repeat:   no-repeat;
+        background-position: center center;
+        background-attachment: fixed;
+    }
+    #page-container {
+        margin-top: 1em;
+        box-shadow: 0 0 1.5em #000000;
+        border-radius: 0.5em;
+    }
+}
