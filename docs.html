@@ -214,7 +214,12 @@ end</code></pre>
     <dt><code>new(class: ILClass, callConstructor: boolean?, ...): ILClass</code></dt>
     <dd>Creates a new object as if using the C# <code>new</code> keyword. The second argument determines
       if the built-in <code>.ctor</code> method should be called. It is optional, and if you do not understand
-      it, pass nil.</dd>
+      it, pass nil.<br>
+      <b>Note:</b> it is now also possible to create new objects of a class by just calling the class as a
+      function. You only need to pass the constructor arguments, you should omit <code>class</code> and
+      <code>callConstructor</code>. For example, <code>new(Vector3, nil, 1, 1, 1)</code> and <code>
+      Vector3(1, 1, 1)</code> will both have the same result.
+    </dd>
 
     <dt><code>out(type: ILClass): ByRefArgument</code></dt>
     <dd>Marks an argument as an output parameter. The supplied class specifies the type of the output value.<br>
@@ -394,7 +399,8 @@ end</code></pre>
     it.<br>
     Class fields can also be accessed this way, however they cannot be iterated through (internally, they are
     implemented
-    with the <code>__index</code> metafunction). To access properties, use their corresponding getter/setter method.<br>
+    with the <code>__index</code> metafunction). To access properties, you can either access them directly as a field or
+    use their corresponding getter/setter method.<br>
     ILClass can represent either a specific class (with no instance tied to it) or a specific object of said class
     (with an instance tied to it). Not all methods take instanceless ILClasses.</p>
   <h4>ILMethod</h4>
