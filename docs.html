@@ -196,9 +196,13 @@ end</code></pre>
       elementClass.</dd>
 
     <dt><code>CloseGeneric(method: ILMethod, ...types: ILClass): ILMethod</code></dt>
-    <dd>Converts a generic C# method into a closed (typed) one, where ...types are System.Type objects
-      obtainable from <code>GetManagedType()</code>. This is identical to the C# <code>method&lt;types&gt;</code>.
-      Note that you must still call the closed function yourself, passing its class as the first argument.
+    <dd>Converts a generic C# method into a closed (typed) one, where ...types are ILClass objects
+      representing the intended types (not System.Type objects). This is identical to the C#
+      <code>method&lt;types&gt;</code>. Note that you must still call the closed function yourself,
+      passing its class as the first argument.<br>
+      <i>It is meant to take System.Type objects but due to a bug it doesn't so you have to use classes
+        as a workaround. I'm so sorry.
+      </i>
     </dd>
 
     <dt><code>GetManagedType(type: ILClass): ILClass</code></dt>
