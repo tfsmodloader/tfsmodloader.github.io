@@ -410,7 +410,8 @@ end</code></pre>
     automatically.
     The loader will automatically pick the appropriate overload based on your arguments.</p>
   <h4>ILArray</h4>
-  <p>Is a userdata representing an array of a certain type. Can be get, set, or measured (with <code>#</code>).</p>
+  <p>Is a userdata representing an array of a certain type. Can be get, set, or measured (with <code>#</code>). <b>
+    Important:</b> getting/setting is one-indexed, meaning the first element is [1], not [0].</p>
 
   <h3 id="api-reference-callbacks">Callbacks</h3>
   <p>Callbacks are functions you can (optionally) define yourself in your mod script, which will be called periodically by
