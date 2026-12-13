@@ -44,7 +44,7 @@
           <li><a href="#api-reference-translator">Global translator functions</a></li>
           <li><a href="#api-reference-libraries">Libraries</a></li>
           <li><a href="#api-reference-privileged">Privileged functions</a></li>
-          <li><a href="#api-reference-types">IL2CPP types</a></li>
+          <li><a href="#api-reference-types">Types</a></li>
           <li><a href="#api-reference-callbacks">Callbacks</a></li>
         </ul>
       </li>
@@ -391,8 +391,17 @@ end</code></pre>
     </dd>
   </dl>
 
-  <h3 id="api-reference-types">IL2CPP types</h3>
-  <p>TFSModLoader provides these types inside of Lua to interact with IL2CPP.</p>
+  <h3 id="api-reference-types">Types</h3>
+  <p>TFSModLoader provides these types inside of Lua to interact with IL2CPP and native functions.</p>
+  <h4>CArray</h4>
+  <p>Is a userdata representing an array of C <code>double</code> numbers. Can be get, set, or measured (with <code>#</code>).
+    <b>Important:</b> getting/setting is one-indexed, meaning the first element is [1], not [0]. Not compatible with <code>
+      ILArray</code>.</p>
+  <h4>ILArray</h4>
+  <p>Is a userdata representing a C# array of a certain type. Can be get, set, or measured (with <code>#</code>). <b>
+    Important:</b> getting/setting is one-indexed, meaning the first element is [1], not [0]. Not compatible with <code>
+      CArray</code>.</p>
+
   <h4>ILClass</h4>
   <p>Is a table containing key-value pairs of function names of this class and the corresponding
     <code>ILMethod</code>.<br>
@@ -410,9 +419,6 @@ end</code></pre>
     the first argument, <b>even if the function is static</b>. Calling it with the colon <code>:</code> does this
     automatically.
     The loader will automatically pick the appropriate overload based on your arguments.</p>
-  <h4>ILArray</h4>
-  <p>Is a userdata representing an array of a certain type. Can be get, set, or measured (with <code>#</code>). <b>
-    Important:</b> getting/setting is one-indexed, meaning the first element is [1], not [0].</p>
 
   <h3 id="api-reference-callbacks">Callbacks</h3>
   <p>Callbacks are functions you can (optionally) define yourself in your mod script, which will be called periodically by
