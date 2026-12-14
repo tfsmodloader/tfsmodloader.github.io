@@ -295,6 +295,64 @@ end</code></pre>
       flag.</dd>
     <dt><code>ImGui.Progressbar(fraction: number, width: number?, height: number?, overlay: string?)</code></dt>
     <dd>Spelled <code>Progressbar</code> in this API; width and height default to <code>0</code>.</dd>
+
+
+    <dt><code>ImGui.BeginChild(id: string, width: number?, height: number?): bool</code></dt>
+    <dd>Begins a bordered child region identified by <code>id</code>.
+      Width and height default to <code>0</code>, which uses the available space
+      on the corresponding axis. Returns whether the child contents are visible.
+      Always call <code>ImGui.EndChild()</code>, even when this function returns
+      <code>false</code>.</dd>
+
+    <dt><code>ImGui.EndChild()</code></dt>
+    <dd>Ends the current child region started by <code>ImGui.BeginChild()</code>.</dd>
+
+    <dt><code>ImGui.TextColored(text: string, r: number, g: number, b: number, a: number?)</code></dt>
+    <dd>Displays wrapped text using the specified RGBA color.
+      Each color component must be in the range <code>[0, 1]</code>.
+      Alpha defaults to <code>1</code>.</dd>
+
+    <dt><code>ImGui.CalcTextSize(text: string): (width: number, height: number)</code></dt>
+    <dd>Calculates the dimensions of the specified text and returns its width
+      and height.</dd>
+
+    <dt><code>ImGui.ListButton(label: string, width: number?, height: number?): bool</code></dt>
+    <dd>Displays a flat, neutral-colored button.
+      Returns <code>true</code> when clicked.
+      Width defaults to the available content region width, while height defaults
+      to the standard ImGui button height.</dd>
+
+    <dt><code>ImGui.Joystick(label: string, size: number?): (x: number, y: number)</code></dt>
+    <dd>Displays an interactive virtual joystick and returns its horizontal
+      and vertical axes, normalized to the range <code>[-1, 1]</code>.
+      Positive X indicates right and positive Y indicates up.
+      Both axes return to <code>0</code> when the joystick is released.
+      Size defaults to <code>120</code> and must be between
+      <code>16</code> and <code>1024</code>.</dd>
+
+    <dt><code>ImGui.BeginGroup()</code></dt>
+    <dd>Begins a new group of UI elements. Use this to treat multiple elements
+      as a single logical item or layout unit.</dd>
+
+    <dt><code>ImGui.EndGroup()</code></dt>
+    <dd>Ends the current group started by <code>ImGui.BeginGroup()</code>.</dd>
+
+    <dt><code>ImGui.GetDisplaySize(): (width: number, height: number)</code></dt>
+    <dd>Returns the dimensions of the current ImGui display surface.</dd>
+
+    <dt><code>ImGui.PushDefaultFont()</code></dt>
+    <dd>Pushes the default ImGui font onto the font stack, temporarily switching
+      away from the loader's currently active font.</dd>
+
+    <dt><code>ImGui.PopFont()</code></dt>
+    <dd>Pops the current font from the font stack, restoring the previously
+      active font. Should be paired with <code>ImGui.PushDefaultFont()</code>.</dd>
+
+    <dt><code>ImGui.SetState(state: boolean?)</code></dt>
+    <dd>Controls the visibility of the loader's UI. Passing <code>false</code>
+      hides the normal loader interface and suppresses GUI rendering callbacks.
+      <code>OnFrameTick()</code> continues running regardless.
+      Defaults to <code>true</code>.</dd>
   </dl>
 
   <h4>Image</h4>
