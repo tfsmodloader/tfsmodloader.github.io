@@ -429,6 +429,59 @@ end</code></pre>
     <dd>Alias for <code>fs.take_picked_file()</code>.</dd>
   </dl>
 
+  <h4>Socket</h4>
+  <p>This library provides basic Internet access to mods as wrappers around POSIX functions and the internal
+    HTTP resolver. This library is not intended to be used as a server.</p>
+    <dt><code>Socket.Create(destination: string, port: number, socktype: number): integer</code></dt>
+    <dd>Creates a TCP or UDP socket to the specified address. <code>destination</code> can either be a domain
+    or an IP address. Note that if it is a domain, it will be DNS resolved on the main thread, therefore
+    freezing the process, so it is recommended to use a numeric IP address instead. Both <code>destination</code>
+    and <code>port</code> are ignored for UDP sockets, but are not optional, so you can pass an empty string
+    as destination and 0 as port. The permitted values for
+    <code>socktype</code> are <code>Socket.SockStream</code> and <code>Socket.SockDgram</code> constants.</dd>
+
+    <dt><code>Socket.Close(sock: integer)</code></dt>
+    <dd>Closes the specified socket, errors if socket invalid.</dd>
+
+    <dt><code>Socket.Send(sock: integer, data: string): number</code></dt>
+    <dd>Sends data over a TCP socket. Returns the number of bytes written. Note that this will error if used
+      on a UDP socket.</dd>
+
+    <dt><code>Socket.Recv(sock: integer, datalen: number): (number?, string?)</code></dt>
+    <dd>Receives data over a TCP socket. This function is non-blocking, returned number is the number of bytes
+      received and string is the actual received data. Number will be 0 if the connection has been closed and
+      <code>nil</code> if there is no new data to be received. String is the data received and
+      is only non-nil if number is above zero. <code>datalen</code> specifies the maximum amount of bytes that
+      can be received, but it is not guaranteed that the amount of data returned will equal to datalen.
+      Note that this will error if used on a UDP socket.</dd>
+
+    <dt><code>Socket.SendUDP(sock: integer, data: string, destination: string, port: number): number</code></dt>
+    <dd>Sends data over a UDP socket to the specified destination and port. Returns the number of bytes written.</dd>
+
+    <dt><code>Socket.RecvUDP(sock: integer, datalen: number): (number?, string?, string?, number?)</code></dt>
+    <dd>Receives data over a UDP socket. Return value is similar to <code>Socket.Recv</code> but includes
+    two new return values: sender address (string) and port (number).</dd>
+
+    <dt><code>Socket.CreateHttp(url: string, method: string?, body: string?): integer</code></dt>
+    <dd>Creates an asynchronous HTTP request using the specified URL. Method defaults to GET if not specified. A
+      body can also be sent with the request (for example, for POST). DNS resolution is done asynchronously as
+      well, therefore it is safe to use domain names in the URL. Returns a unique request ID to be continously
+      checked with <code>PollHttp</code>.</dd>
+
+    <dt><code>Socket.PollHttp(request: integer): (number, {any: any})</code></dt>
+    <dd>Polls the asynchronous HTTP request created with <code>CreateHttp</code>. Possible values for the
+    first return value are <code>Socket.HttpFailed</code> if failed (due to net error or non-2xx response),
+    <code>Socket.HttpPending</code> if the request has not yet finished, or <code>Socket.HttpComplete</code>
+    if network succeeded AND response code is 2xx. The second return value is a table with the following fields:
+    <li>
+      <ul><b>status_code:</b> HTTP status code number</ul>
+      <ul><b>total_bytes:</b> Full size of the payload once downloaded (may be 0 if unknown)</ul>
+      <ul><b>current_bytes:</b> Amount of bytes already downloaded</ul>
+      <ul><b>body:</b> Response body as a string (nil if failed)</ul>
+      <ul><b>error:</b> Error reason as a string (nil if successful)</ul>
+    </li>
+  </dd>
+
   <h3 id="api-reference-privileged">Privileged functions</h3>
   <p><b>These functions will only run in signed scripts.</b> See <a href="#signing">Signing</a> for more info.</p>
   <dl>
