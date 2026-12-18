@@ -206,6 +206,11 @@ end</code></pre>
     <dd>Returns a <code>System.Type</code> object representing the given class.
     </dd>
 
+    <dt><code>isClass(type1: ILClass, type2: ILClass): boolean</code></dt>
+    <dd>Returns true if both ILClass objects represent the same in-game class, regardless of identity.
+      Does not traverse hierarchy. Returns false if either parameter is nil or not an ILClass.
+    </dd>
+
     <dt><code>LoadClass(assembly: string?, namespace: string, class: string): ILClass</code></dt>
     <dd>Loads a class as specified by the namespace and class, and if found, returns an ILClass object.<br>
       If the class is not found, LoadClass <b>will error</b>. If assembly is nil, all assemblies will be tried.<br>
@@ -473,13 +478,13 @@ end</code></pre>
     first return value are <code>Socket.HttpFailed</code> if failed (due to net error or non-2xx response),
     <code>Socket.HttpPending</code> if the request has not yet finished, or <code>Socket.HttpComplete</code>
     if network succeeded AND response code is 2xx. The second return value is a table with the following fields:
-    <li>
-      <ul><b>status_code:</b> HTTP status code number</ul>
-      <ul><b>total_bytes:</b> Full size of the payload once downloaded (may be 0 if unknown)</ul>
-      <ul><b>current_bytes:</b> Amount of bytes already downloaded</ul>
-      <ul><b>body:</b> Response body as a string (nil if failed)</ul>
-      <ul><b>error:</b> Error reason as a string (nil if successful)</ul>
-    </li>
+    <ul>
+      <li><b>status_code:</b> HTTP status code number</li>
+      <li><b>total_bytes:</b> Full size of the payload once downloaded (may be 0 if unknown)</li>
+      <li><b>current_bytes:</b> Amount of bytes already downloaded</li>
+      <li><b>body:</b> Response body as a string (nil if failed)</li>
+      <li><b>error:</b> Error reason as a string (nil if successful)</li>
+    </ul>
   </dd>
 
   <h3 id="api-reference-privileged">Privileged functions</h3>
@@ -488,7 +493,8 @@ end</code></pre>
     <dt><code>HookFunction(method: ILMethod, callback: function): number</code></dt>
     <dd>Hooks all overloads of the specified function in machine code to execute the Lua callback instead. Returns the
       amount
-      of overloads hooked.<br>
+      of overloads hooked. If no overloads have been hooked, HookFunction errors instead of returning 0. Wrap it in
+      <code>pcall</code> if the hook is optional and you want to silence this error.<br>
       The callback may call the original function with <code>CallOriginalFunction</code>.<br>
       <b>UNSAFE:</b> This function may crash the application and/or interfere with other mods. Not all IL2CPP types are
       supported. May crash if the function being hooked is too short.
