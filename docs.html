@@ -436,7 +436,7 @@ end</code></pre>
 
   <h4>Socket</h4>
   <p>This library provides basic Internet access to mods as wrappers around POSIX functions and the internal
-    HTTP resolver. This library is not intended to be used as a server.</p>
+    HTTP resolver. This library is not intended to be used as a server. This library is still in development.</p>
     <dt><code>Socket.Create(destination: string, port: number, socktype: number): integer</code></dt>
     <dd>Creates a TCP or UDP socket to the specified address. <code>destination</code> can either be a domain
     or an IP address. Note that if it is a domain, it will be DNS resolved on the main thread, therefore
@@ -449,8 +449,8 @@ end</code></pre>
     <dd>Closes the specified socket, errors if socket invalid.</dd>
 
     <dt><code>Socket.Send(sock: integer, data: string): number</code></dt>
-    <dd>Sends data over a TCP socket. Returns the number of bytes written. Note that this will error if used
-      on a UDP socket.</dd>
+    <dd>Sends data over a TCP socket. Returns the number of bytes written (or nil if resending is needed).
+      Note that this will error if used on a UDP socket.</dd>
 
     <dt><code>Socket.Recv(sock: integer, datalen: number): (number?, string?)</code></dt>
     <dd>Receives data over a TCP socket. This function is non-blocking, returned number is the number of bytes
