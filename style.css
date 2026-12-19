@@ -153,10 +153,12 @@ body {
 }
 
 .showcase-container {
-    display: grid;
-    grid-template-columns: repeat(2, calc(50% - 0.5em));
+    display: flex;
+    flex-direction: column;
+    padding: 0.5em;
     gap: 1em;
 }
+
 
 .showcase-image-container {
     position: relative;
@@ -209,6 +211,14 @@ b {
     font-weight: 600;
 }
 
+.warning-box {
+    width: 100%;
+    padding: 1em;
+    margin-top: 1em;
+    border: 3px solid #000;
+    background: linear-gradient(to bottom, #ffaf44, #ff7700);
+}
+
 @media (min-width: 50em) {
     body {
         background-image: url('background.jpg');
@@ -221,5 +231,10 @@ b {
         margin-top: 1em;
         box-shadow: 0 0 1.5em #000000;
         border-radius: 0.5em;
+    }
+    .showcase-container {
+        display: grid;
+        grid-template-columns: repeat(2, calc(50% - 0.5em));
+        gap: 1em;
     }
 }
