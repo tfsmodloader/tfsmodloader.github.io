@@ -520,16 +520,10 @@ end</code></pre>
       CArray</code>.</p>
 
   <h4>ILClass</h4>
-  <p>Is a table containing key-value pairs of function names of this class and the corresponding
-    <code>ILMethod</code>.<br>
-    For example, <code>Class:Method()</code> will retrieve the ILMethod in the Class called <code>Method</code> and call
-    it.<br>
-    Class fields can also be accessed this way, however they cannot be iterated through (internally, they are
-    implemented
-    with the <code>__index</code> metafunction). To access properties, you can either access them directly as a field or
-    use their corresponding getter/setter method.<br>
-    ILClass can represent either a specific class (with no instance tied to it) or a specific object of said class
-    (with an instance tied to it). Not all methods take instanceless ILClasses.</p>
+  <p>Is a userdata representing a specific C# class (or an object of that class). It has a metatable that allows
+    you to access fields, properties and methods as if it was a table. However, it cannot be iterated through. <i>(You
+    might see some old mods do this, because early in development, ILClass was a table, but this is no longer the
+    case.)</i></p>
   <h4>ILMethod</h4>
   <p>Is a userdata containing the method and all of its overloads. Can be executed as a function, where the class
     <b>must</b> be
